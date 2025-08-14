@@ -1,0 +1,34 @@
+stages:
+  - review
+  - refactoring
+
+notify_on_mr:
+  stage: review
+  only:
+    - merge_requests 
+  script:
+    - echo "Sending MR details to the server..."
+    - |
+      curl -X POST http://10.145.0.141/api/gitmonitor/gitlab/merge-request/diffs \
+        -H "Content-Type: application/json" \
+        -d '{
+          "repositoryUrl": "${CI_PROJECT_URL}",
+          "repositoryId": '${CI_MERGE_REQUEST_PROJECT_ID}',
+          "pullRequestId": '${CI_MERGE_REQUEST_IID}',
+          "accessToken": "'${REPO_TOKEN}'"
+        }'
+
+send_to_scan_app:
+  stage: refactoring
+  only:
+    - schedules
+  script:
+    - echo "Sending to scan App..."
+    - |
+      curl -X POST http://10.145.0.141/api/gitscanning/scan \
+        -H "Content-Type: application/json" \
+        -d '{
+          "repositoryUrl": "'${CI_PROJECT_URL}'",
+          "repositoryId": '${CI_PROJECT_ID}',
+          "accessToken": "'${REPO_TOKEN}'"
+        }'
